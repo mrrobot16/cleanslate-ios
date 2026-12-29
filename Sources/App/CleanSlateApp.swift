@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 @main
-struct WatchTrackerApp: App {
+struct CleanSlateApp: App {
     @Environment(\.scenePhase) private var scenePhase
     let modelContainer: ModelContainer
 

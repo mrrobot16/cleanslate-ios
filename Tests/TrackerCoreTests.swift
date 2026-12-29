@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import WatchTracker
+@testable import CleanSlate
 
 final class TrackerCoreTests: XCTestCase {
     func testSipVolumeConfigMath() {

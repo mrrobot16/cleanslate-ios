@@ -59,6 +59,9 @@ struct SleepTimerView: View {
             }
             .padding(.horizontal, 6)
             .navigationTitle("Sleep")
+            .onAppear {
+                SharedWidgetStore.saveActiveSleepStart(activeSession?.startTime)
+            }
         }
     }
 
@@ -66,6 +69,7 @@ struct SleepTimerView: View {
         let session = SleepSession(startTime: .now)
         modelContext.insert(session)
         try? modelContext.save()
+        SharedWidgetStore.saveActiveSleepStart(session.startTime)
         HapticService.start()
     }
 
@@ -73,6 +77,7 @@ struct SleepTimerView: View {
         let end = Date.now
         session.finish(at: end)
         try? modelContext.save()
+        SharedWidgetStore.saveActiveSleepStart(nil)
         HapticService.stop()
 
         let start = session.startTime

@@ -141,6 +141,7 @@ final class SyncQueueService {
             entry.errorMessage = nil
             entry.audioFileName = nil
             try? context.save()
+            refreshWidgetCalories(in: context)
 
             AudioRecorderService.deleteAudioFile(named: fileName)
         } catch {
@@ -276,5 +277,16 @@ final class SyncQueueService {
         }
 
         try? context.save()
+        refreshWidgetCalories(in: context)
+    }
+
+    private func refreshWidgetCalories(in context: ModelContext) {
+        let startOfDay = Calendar.current.startOfDay(for: .now)
+        let entries = (try? context.fetch(FetchDescriptor<FoodEntry>())) ?? []
+        let total = entries
+            .filter { $0.eatenAt >= startOfDay }
+            .compactMap(\.estimatedCalories)
+            .reduce(0, +)
+        SharedWidgetStore.saveTodayCalories(total)
     }
 }

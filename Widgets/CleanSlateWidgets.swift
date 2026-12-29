@@ -3,21 +3,33 @@ import WidgetKit
 
 struct CleanSlateEntry: TimelineEntry {
     let date: Date
-    let todayWaterML: Double
+    let activeSleepStart: Date?
+    let todayCalories: Double
 }
 
 struct CleanSlateProvider: TimelineProvider {
     func placeholder(in context: Context) -> CleanSlateEntry {
-        CleanSlateEntry(date: .now, todayWaterML: 420)
+        CleanSlateEntry(date: .now, activeSleepStart: nil, todayCalories: 1240)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (CleanSlateEntry) -> Void) {
-        completion(CleanSlateEntry(date: .now, todayWaterML: SharedWidgetStore.loadTodayWaterML()))
+        completion(
+            CleanSlateEntry(
+                date: .now,
+                activeSleepStart: SharedWidgetStore.loadActiveSleepStart(),
+                todayCalories: SharedWidgetStore.loadTodayCalories()
+            )
+        )
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CleanSlateEntry>) -> Void) {
-        let entry = CleanSlateEntry(date: .now, todayWaterML: SharedWidgetStore.loadTodayWaterML())
-        let nextRefresh = Calendar.current.date(byAdding: .minute, value: 30, to: .now) ?? .now.addingTimeInterval(1800)
+        let entry = CleanSlateEntry(
+            date: .now,
+            activeSleepStart: SharedWidgetStore.loadActiveSleepStart(),
+            todayCalories: SharedWidgetStore.loadTodayCalories()
+        )
+        let nextRefresh = Calendar.current.date(byAdding: .minute, value: 30, to: .now)
+            ?? .now.addingTimeInterval(1800)
         completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
     }
 }
@@ -26,8 +38,8 @@ struct CleanSlateComplicationView: View {
     @Environment(\.widgetFamily) private var family
     let entry: CleanSlateEntry
 
-    private var waterText: String {
-        "\(Int(entry.todayWaterML))mL"
+    private var kcalInt: Int {
+        Int(entry.todayCalories.rounded())
     }
 
     var body: some View {
@@ -35,40 +47,85 @@ struct CleanSlateComplicationView: View {
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                VStack(spacing: 1) {
-                    Image(systemName: "drop.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.green)
-                    Text("\(Int(entry.todayWaterML))")
-                        .font(.system(.caption2, design: .rounded).bold())
-                        .minimumScaleFactor(0.7)
+                if let sleepStart = entry.activeSleepStart {
+                    VStack(spacing: 1) {
+                        Image(systemName: "moon.zzz.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.indigo)
+                        Text(sleepStart, style: .timer)
+                            .font(.system(.caption2, design: .rounded).monospacedDigit().bold())
+                            .multilineTextAlignment(.center)
+                            .minimumScaleFactor(0.6)
+                    }
+                } else {
+                    VStack(spacing: 1) {
+                        Image(systemName: "flame.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                        Text("\(kcalInt)")
+                            .font(.system(.caption2, design: .rounded).bold())
+                            .minimumScaleFactor(0.7)
+                    }
                 }
             }
         case .accessoryCorner:
-            Image(systemName: "drop.fill")
-                .font(.title3)
-                .foregroundStyle(.green)
-                .widgetLabel {
-                    Text(waterText)
-                }
-        case .accessoryInline:
-            Label("CleanSlate \(waterText)", systemImage: "drop.fill")
-        case .accessoryRectangular:
-            HStack(spacing: 8) {
-                Image(systemName: "drop.fill")
+            if let sleepStart = entry.activeSleepStart {
+                Image(systemName: "moon.zzz.fill")
                     .font(.title3)
-                    .foregroundStyle(.green)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("CleanSlate")
-                        .font(.caption.bold())
-                    Text("Water: \(waterText)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    .foregroundStyle(.indigo)
+                    .widgetLabel {
+                        Text(sleepStart, style: .timer)
+                    }
+            } else {
+                Image(systemName: "flame.fill")
+                    .font(.title3)
+                    .foregroundStyle(.orange)
+                    .widgetLabel {
+                        Text("\(kcalInt) kcal")
+                    }
+            }
+        case .accessoryInline:
+            if let sleepStart = entry.activeSleepStart {
+                Label {
+                    Text(sleepStart, style: .timer)
+                } icon: {
+                    Image(systemName: "moon.zzz.fill")
                 }
-                Spacer(minLength: 0)
+            } else {
+                Label("\(kcalInt) kcal", systemImage: "flame.fill")
+            }
+        case .accessoryRectangular:
+            if let sleepStart = entry.activeSleepStart {
+                HStack(spacing: 8) {
+                    Image(systemName: "moon.zzz.fill")
+                        .font(.title3)
+                        .foregroundStyle(.indigo)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Time in Bed")
+                            .font(.caption.bold())
+                        Text(sleepStart, style: .timer)
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+            } else {
+                HStack(spacing: 8) {
+                    Image(systemName: "flame.fill")
+                        .font(.title3)
+                        .foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("CleanSlate")
+                            .font(.caption.bold())
+                        Text("\(kcalInt) kcal today")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
             }
         default:
-            Text(waterText)
+            Text("\(kcalInt) kcal")
         }
     }
 }
@@ -83,7 +140,7 @@ struct CleanSlateComplicationWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("CleanSlate")
-        .description("Quickly launch CleanSlate and view today's water intake.")
+        .description("Shows live sleep timer when active, or today's calories.")
         .supportedFamilies([
             .accessoryCircular,
             .accessoryCorner,

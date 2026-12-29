@@ -43,13 +43,18 @@ struct CleanSlateApp: App {
 
     @MainActor
     private static func seedDefaultQuickActionsIfNeeded(in context: ModelContext) {
-        let descriptor = FetchDescriptor<QuickAction>()
-        let existingCount = (try? context.fetchCount(descriptor)) ?? 0
-        guard existingCount == 0 else { return }
+        let existing = (try? context.fetch(FetchDescriptor<QuickAction>())) ?? []
+        let existingNames = Set(existing.map { $0.name.lowercased() })
 
+        var inserted = false
         for action in QuickAction.defaultActions() {
-            context.insert(action)
+            if !existingNames.contains(action.name.lowercased()) {
+                context.insert(action)
+                inserted = true
+            }
         }
-        try? context.save()
+        if inserted {
+            try? context.save()
+        }
     }
 }

@@ -70,9 +70,21 @@ struct SleepTimerView: View {
     }
 
     private func stopSleep(_ session: SleepSession) {
-        session.finish(at: .now)
+        let end = Date.now
+        session.finish(at: end)
         try? modelContext.save()
         HapticService.stop()
+
+        let start = session.startTime
+        if end.timeIntervalSince(start) >= 60 {
+            Task {
+                let saved = await HealthKitService.shared.saveSleepInBed(start: start, end: end)
+                if saved {
+                    session.syncedToHealthKit = true
+                    try? modelContext.save()
+                }
+            }
+        }
     }
 
     private func formatDuration(_ seconds: TimeInterval) -> String {

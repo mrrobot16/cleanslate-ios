@@ -78,6 +78,18 @@ struct WaterView: View {
         try? modelContext.save()
         HapticService.click()
 
+        let timestamp = log.timestamp
+        Task {
+            let saved = await HealthKitService.shared.saveWater(
+                volumeML: volumeML,
+                timestamp: timestamp
+            )
+            if saved {
+                log.syncedToHealthKit = true
+                try? modelContext.save()
+            }
+        }
+
         lastLogged = log
         undoTask?.cancel()
         undoTask = Task {

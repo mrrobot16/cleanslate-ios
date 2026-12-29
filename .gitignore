@@ -8,5 +8,6 @@ DerivedData/
 build/
 Config/Secrets.xcconfig
 Resources/Info.plist
+Resources/WidgetsInfo.plist
 Resources/*.entitlements
 *.xcuserdata

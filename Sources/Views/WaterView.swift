@@ -69,6 +69,9 @@ struct WaterView: View {
                 .padding(.horizontal, 4)
             }
             .navigationTitle("Water")
+            .onAppear {
+                SharedWidgetStore.saveTodayWaterML(todayTotalML)
+            }
         }
     }
 
@@ -76,6 +79,7 @@ struct WaterView: View {
         let log = WaterLog(sipSize: size, volumeML: volumeML)
         modelContext.insert(log)
         try? modelContext.save()
+        SharedWidgetStore.saveTodayWaterML(todayTotalML + volumeML)
         HapticService.click()
 
         let timestamp = log.timestamp
@@ -105,6 +109,7 @@ struct WaterView: View {
         guard let log = lastLogged else { return }
         modelContext.delete(log)
         try? modelContext.save()
+        SharedWidgetStore.saveTodayWaterML(max(0, todayTotalML - log.volumeML))
         lastLogged = nil
         HapticService.click()
     }

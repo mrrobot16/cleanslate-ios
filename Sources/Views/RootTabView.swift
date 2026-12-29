@@ -3,17 +3,29 @@ import SwiftUI
 struct RootTabView: View {
     var body: some View {
         TabView {
-            Text("Water")
+            WaterView()
                 .tabItem { Label("Water", systemImage: "drop.fill") }
-            Text("Sleep")
+            SleepTimerView()
                 .tabItem { Label("Sleep", systemImage: "bed.double.fill") }
-            Text("Quick")
+            QuickActionsView()
                 .tabItem { Label("Quick", systemImage: "bolt.fill") }
-            Text("Food")
-                .tabItem { Label("Food", systemImage: "mic.fill") }
-            Text("History")
+            NavigationStack {
+                VStack(spacing: 8) {
+                    Image(systemName: "mic.circle.fill")
+                        .font(.largeTitle)
+                        .foregroundStyle(.orange)
+                    Text("Voice Food")
+                        .font(.headline)
+                    Text("Coming in Phase 6")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .navigationTitle("Food")
+            }
+            .tabItem { Label("Food", systemImage: "mic.fill") }
+            HistoryView()
                 .tabItem { Label("History", systemImage: "clock.fill") }
-            Text("Settings")
+            SettingsView()
                 .tabItem { Label("Settings", systemImage: "gear") }
         }
     }

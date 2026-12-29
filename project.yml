@@ -37,7 +37,7 @@ targets:
       path: Resources/Info.plist
       properties:
         WKApplication: true
-        WKRunsIndependentlyOfCompanionApp: true
+        WKWatchOnly: true
         BACKEND_BASE_URL: $(BACKEND_BASE_URL)
         WATCH_API_TOKEN: $(WATCH_API_TOKEN)
         NSMicrophoneUsageDescription: "Record voice notes describing your meals for automatic food logging."
@@ -49,4 +49,21 @@ targets:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
     scheme:
-      testTargets: []
+      testTargets:
+        - WatchTrackerTests
+
+  WatchTrackerTests:
+    type: bundle.unit-test
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: Tests
+    dependencies:
+      - target: WatchTracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cleanslate.watchtracker.tests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: true
+        DEVELOPMENT_TEAM: YOUR_TEAM_ID
+        CODE_SIGN_STYLE: Automatic

@@ -42,7 +42,7 @@ struct CleanSlateApp: App {
     }
 
     @MainActor
-    private static func seedDefaultQuickActionsIfNeeded(in context: ModelContext) {
+    static func seedDefaultQuickActionsIfNeeded(in context: ModelContext) {
         let existing = (try? context.fetch(FetchDescriptor<QuickAction>())) ?? []
         let existingNames = Set(existing.map { $0.name.lowercased() })
 

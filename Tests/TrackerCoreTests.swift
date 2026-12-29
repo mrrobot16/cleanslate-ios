@@ -1,8 +1,22 @@
 import Foundation
+import SwiftData
 import XCTest
 @testable import CleanSlate
 
+@MainActor
 final class TrackerCoreTests: XCTestCase {
+    private func makeInMemoryContainer() throws -> ModelContainer {
+        let schema = Schema([
+            WaterLog.self,
+            SleepSession.self,
+            QuickAction.self,
+            QuickActionLog.self,
+            FoodEntry.self,
+        ])
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        return try ModelContainer(for: schema, configurations: [config])
+    }
+
     func testSipVolumeConfigMath() {
         let config = SipVolumeConfig(smallML: 25.0, mediumML: 75.0, largeML: 150.0)
         XCTAssertEqual(config.volume(for: .small), 25.0)
@@ -15,6 +29,53 @@ final class TrackerCoreTests: XCTestCase {
             WaterLog(sipSize: .large, volumeML: config.volume(for: .large)),
         ]
         XCTAssertEqual(SipVolumeConfig.totalVolumeML(from: logs), 250.0, accuracy: 0.001)
+    }
+
+    func testSleepSessionFinishResetsSyncAndComputesDuration() {
+        let start = Date(timeIntervalSince1970: 1_798_480_000)
+        let session = SleepSession(startTime: start, endTime: nil, syncedToBackend: true)
+        XCTAssertTrue(session.isActive)
+        XCTAssertNil(session.durationSeconds)
+
+        let end = start.addingTimeInterval(27_000) // 7.5 hours
+        session.finish(at: end)
+        XCTAssertFalse(session.isActive)
+        XCTAssertFalse(session.syncedToBackend)
+        XCTAssertEqual(session.durationSeconds ?? 0, 27_000, accuracy: 0.001)
+    }
+
+    func testQuickActionSeederUpsertsWithoutDuplicates() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+
+        // Pre-insert one existing action
+        context.insert(QuickAction(name: "Coffee", sfSymbol: "cup.and.saucer.fill", sortOrder: 0))
+        try context.save()
+
+        CleanSlateApp.seedDefaultQuickActionsIfNeeded(in: context)
+        CleanSlateApp.seedDefaultQuickActionsIfNeeded(in: context)
+
+        let all = try context.fetch(FetchDescriptor<QuickAction>())
+        XCTAssertEqual(all.count, QuickAction.defaultActions().count)
+        XCTAssertEqual(all.filter { $0.name == "Coffee" }.count, 1)
+        XCTAssertTrue(all.contains { $0.name == "Caf Pill" })
+    }
+
+    func testFoodEntryDecodedItemsAndStatus() throws {
+        let items = [
+            FoodItemDTO(name: "Bone broth", quantity: "1 cup", calories: 45),
+            FoodItemDTO(name: "Kiwi", quantity: "1 medium", calories: 42),
+        ]
+        let itemsData = try JSONEncoder().encode(items)
+        let entry = FoodEntry(
+            status: .parsed,
+            rawTranscript: "Bone broth and kiwi",
+            summary: "Bone broth, 1 kiwi",
+            itemsJSON: itemsData,
+            estimatedCalories: 87
+        )
+        XCTAssertEqual(entry.status, .parsed)
+        XCTAssertEqual(entry.decodedItems, items)
     }
 
     func testBatchSyncRequestEncodingAndResponseDecoding() throws {
@@ -89,5 +150,47 @@ final class TrackerCoreTests: XCTestCase {
         XCTAssertEqual(parsed.summary, "2 eggs, 1 toast")
         XCTAssertEqual(parsed.estimatedCalories, 340.0, accuracy: 0.001)
         XCTAssertEqual(parsed.items.count, 2)
+    }
+
+    func testTwoWayReconciliationDeletesRemovedAndInsertsServerRecords() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let now = Date(timeIntervalSince1970: 1_798_488_000)
+
+        let deletedWaterId = UUID()
+        let unsyncedWaterId = UUID()
+        let serverFoodId = UUID()
+
+        // Local already-synced water (deleted on MongoDB -> should be deleted locally)
+        context.insert(WaterLog(id: deletedWaterId, timestamp: now, sipSize: .small, volumeML: 30, syncedToBackend: true))
+        // Local unsynced water (offline -> must be preserved!)
+        context.insert(WaterLog(id: unsyncedWaterId, timestamp: now, sipSize: .large, volumeML: 120, syncedToBackend: false))
+        try context.save()
+
+        let snapshot = SyncSnapshotResponseDTO(
+            waterLogs: [],
+            sleepSessions: [],
+            quickActionLogs: [],
+            foodEntries: [
+                FoodParseResponseDTO(
+                    clientId: serverFoodId.uuidString,
+                    rawTranscript: "Apple and oatmeal",
+                    summary: "1 apple, oatmeal",
+                    eatenAt: now,
+                    estimatedCalories: 250,
+                    items: [FoodItemDTO(name: "Apple", quantity: "1", calories: 95)]
+                )
+            ]
+        )
+
+        SyncQueueService.shared.reconcile(snapshot: snapshot, in: context)
+
+        let waterAfter = try context.fetch(FetchDescriptor<WaterLog>())
+        XCTAssertEqual(waterAfter.map(\.id), [unsyncedWaterId])
+
+        let foodAfter = try context.fetch(FetchDescriptor<FoodEntry>())
+        XCTAssertEqual(foodAfter.count, 1)
+        XCTAssertEqual(foodAfter.first?.id, serverFoodId)
+        XCTAssertEqual(foodAfter.first?.summary, "1 apple, oatmeal")
     }
 }

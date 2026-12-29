@@ -139,6 +139,10 @@ final class SyncQueueService {
         guard let snapshot = try? await BackendClient.shared.fetchSnapshot(days: days) else {
             return
         }
+        reconcile(snapshot: snapshot, in: context)
+    }
+
+    func reconcile(snapshot: SyncSnapshotResponseDTO, in context: ModelContext) {
 
         // 1. Water logs
         let serverWaterIds = Set(snapshot.waterLogs.map { $0.clientId.lowercased() })

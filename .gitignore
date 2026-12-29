@@ -1,0 +1,10 @@
+# OS
+.DS_Store
+
+# Xcode / watchOS (regenerated via xcodegen)
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+build/
+Config/Secrets.xcconfig
+*.xcuserdata

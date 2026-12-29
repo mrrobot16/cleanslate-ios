@@ -28,8 +28,11 @@ final class SyncQueueService {
         let unsyncedActions = (try? context.fetch(
             FetchDescriptor<QuickActionLog>(predicate: #Predicate { !$0.syncedToBackend })
         )) ?? []
+        let unsyncedMeds = (try? context.fetch(
+            FetchDescriptor<MedicationLog>(predicate: #Predicate { !$0.syncedToBackend })
+        )) ?? []
 
-        guard !unsyncedWater.isEmpty || !unsyncedSleep.isEmpty || !unsyncedActions.isEmpty else {
+        guard !unsyncedWater.isEmpty || !unsyncedSleep.isEmpty || !unsyncedActions.isEmpty || !unsyncedMeds.isEmpty else {
             return
         }
 
@@ -56,6 +59,14 @@ final class SyncQueueService {
                     actionName: $0.actionName,
                     timestamp: $0.timestamp
                 )
+            },
+            medicationLogs: unsyncedMeds.map {
+                BatchMedicationLogDTO(
+                    clientId: $0.id.uuidString,
+                    medicationName: $0.medicationName,
+                    dosage: $0.dosage,
+                    timestamp: $0.timestamp
+                )
             }
         )
 
@@ -64,6 +75,7 @@ final class SyncQueueService {
             let syncedWaterSet = Set(resp.syncedWaterIds.map { $0.lowercased() })
             let syncedSleepSet = Set(resp.syncedSleepIds.map { $0.lowercased() })
             let syncedActionSet = Set(resp.syncedActionIds.map { $0.lowercased() })
+            let syncedMedSet = Set(resp.syncedMedicationIds.map { $0.lowercased() })
 
             for item in unsyncedWater where syncedWaterSet.contains(item.id.uuidString.lowercased()) {
                 item.syncedToBackend = true
@@ -72,6 +84,9 @@ final class SyncQueueService {
                 item.syncedToBackend = true
             }
             for item in unsyncedActions where syncedActionSet.contains(item.id.uuidString.lowercased()) {
+                item.syncedToBackend = true
+            }
+            for item in unsyncedMeds where syncedMedSet.contains(item.id.uuidString.lowercased()) {
                 item.syncedToBackend = true
             }
             try? context.save()
@@ -212,7 +227,28 @@ final class SyncQueueService {
             }
         }
 
-        // 4. Food entries
+        // 4. Medication logs
+        let serverMedIds = Set(snapshot.medicationLogs.map { $0.clientId.lowercased() })
+        let localMeds = (try? context.fetch(FetchDescriptor<MedicationLog>())) ?? []
+        let localMedsById = Dictionary(uniqueKeysWithValues: localMeds.map { ($0.id.uuidString.lowercased(), $0) })
+
+        for item in localMeds where item.syncedToBackend && !serverMedIds.contains(item.id.uuidString.lowercased()) {
+            context.delete(item)
+        }
+        for dto in snapshot.medicationLogs {
+            let key = dto.clientId.lowercased()
+            if localMedsById[key] == nil, let uuid = UUID(uuidString: dto.clientId) {
+                context.insert(MedicationLog(
+                    id: uuid,
+                    medicationName: dto.medicationName,
+                    dosage: dto.dosage,
+                    timestamp: dto.timestamp,
+                    syncedToBackend: true
+                ))
+            }
+        }
+
+        // 5. Food entries
         let serverFoodIds = Set(snapshot.foodEntries.map { $0.clientId.lowercased() })
         let localFood = (try? context.fetch(FetchDescriptor<FoodEntry>())) ?? []
         let localFoodById = Dictionary(uniqueKeysWithValues: localFood.map { ($0.id.uuidString.lowercased(), $0) })

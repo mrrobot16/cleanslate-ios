@@ -6,6 +6,7 @@ struct HistoryView: View {
     @Query(sort: \WaterLog.timestamp, order: .reverse) private var waterLogs: [WaterLog]
     @Query(sort: \SleepSession.startTime, order: .reverse) private var sleepSessions: [SleepSession]
     @Query(sort: \QuickActionLog.timestamp, order: .reverse) private var actionLogs: [QuickActionLog]
+    @Query(sort: \MedicationLog.timestamp, order: .reverse) private var medicationLogs: [MedicationLog]
     @Query(sort: \FoodEntry.eatenAt, order: .reverse) private var foodEntries: [FoodEntry]
 
     @State private var isSyncing = false
@@ -75,6 +76,20 @@ struct HistoryView: View {
                         ForEach(actionLogs.prefix(5)) { log in
                             HStack {
                                 Text(log.actionName)
+                                Spacer()
+                                Text(log.timestamp, style: .time)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+
+                if !medicationLogs.isEmpty {
+                    Section("Medications") {
+                        ForEach(medicationLogs.prefix(5)) { log in
+                            HStack {
+                                Text(log.medicationName)
                                 Spacer()
                                 Text(log.timestamp, style: .time)
                                     .font(.caption2)

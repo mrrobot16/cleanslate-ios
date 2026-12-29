@@ -13,11 +13,14 @@ struct CleanSlateApp: App {
                 SleepSession.self,
                 QuickAction.self,
                 QuickActionLog.self,
+                Medication.self,
+                MedicationLog.self,
                 FoodEntry.self,
             ])
             let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
             let container = try ModelContainer(for: schema, configurations: [config])
             Self.seedDefaultQuickActionsIfNeeded(in: container.mainContext)
+            Self.seedDefaultMedicationsIfNeeded(in: container.mainContext)
             self.modelContainer = container
         } catch {
             fatalError("Failed to initialize ModelContainer: \(error)")
@@ -50,6 +53,23 @@ struct CleanSlateApp: App {
         for action in QuickAction.defaultActions() {
             if !existingNames.contains(action.name.lowercased()) {
                 context.insert(action)
+                inserted = true
+            }
+        }
+        if inserted {
+            try? context.save()
+        }
+    }
+
+    @MainActor
+    static func seedDefaultMedicationsIfNeeded(in context: ModelContext) {
+        let existing = (try? context.fetch(FetchDescriptor<Medication>())) ?? []
+        let existingNames = Set(existing.map { $0.name.lowercased() })
+
+        var inserted = false
+        for med in Medication.defaultMedications() {
+            if !existingNames.contains(med.name.lowercased()) {
+                context.insert(med)
                 inserted = true
             }
         }

@@ -77,11 +77,25 @@ struct BatchSyncRequestDTO: Codable, Equatable, Sendable {
     let waterLogs: [BatchWaterLogDTO]
     let sleepSessions: [BatchSleepSessionDTO]
     let quickActionLogs: [BatchQuickActionLogDTO]
+    let medicationLogs: [BatchMedicationLogDTO]
+
+    init(
+        waterLogs: [BatchWaterLogDTO],
+        sleepSessions: [BatchSleepSessionDTO],
+        quickActionLogs: [BatchQuickActionLogDTO],
+        medicationLogs: [BatchMedicationLogDTO] = []
+    ) {
+        self.waterLogs = waterLogs
+        self.sleepSessions = sleepSessions
+        self.quickActionLogs = quickActionLogs
+        self.medicationLogs = medicationLogs
+    }
 
     enum CodingKeys: String, CodingKey {
         case waterLogs = "water_logs"
         case sleepSessions = "sleep_sessions"
         case quickActionLogs = "quick_action_logs"
+        case medicationLogs = "medication_logs"
     }
 }
 
@@ -89,11 +103,21 @@ struct BatchSyncResponseDTO: Codable, Equatable, Sendable {
     let syncedWaterIds: [String]
     let syncedSleepIds: [String]
     let syncedActionIds: [String]
+    let syncedMedicationIds: [String]
 
     enum CodingKeys: String, CodingKey {
         case syncedWaterIds = "synced_water_ids"
         case syncedSleepIds = "synced_sleep_ids"
         case syncedActionIds = "synced_action_ids"
+        case syncedMedicationIds = "synced_medication_ids"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        syncedWaterIds = try c.decodeIfPresent([String].self, forKey: .syncedWaterIds) ?? []
+        syncedSleepIds = try c.decodeIfPresent([String].self, forKey: .syncedSleepIds) ?? []
+        syncedActionIds = try c.decodeIfPresent([String].self, forKey: .syncedActionIds) ?? []
+        syncedMedicationIds = try c.decodeIfPresent([String].self, forKey: .syncedMedicationIds) ?? []
     }
 }
 
@@ -101,13 +125,38 @@ struct SyncSnapshotResponseDTO: Codable, Equatable, Sendable {
     let waterLogs: [BatchWaterLogDTO]
     let sleepSessions: [BatchSleepSessionDTO]
     let quickActionLogs: [BatchQuickActionLogDTO]
+    let medicationLogs: [BatchMedicationLogDTO]
     let foodEntries: [FoodParseResponseDTO]
+
+    init(
+        waterLogs: [BatchWaterLogDTO],
+        sleepSessions: [BatchSleepSessionDTO],
+        quickActionLogs: [BatchQuickActionLogDTO],
+        medicationLogs: [BatchMedicationLogDTO] = [],
+        foodEntries: [FoodParseResponseDTO]
+    ) {
+        self.waterLogs = waterLogs
+        self.sleepSessions = sleepSessions
+        self.quickActionLogs = quickActionLogs
+        self.medicationLogs = medicationLogs
+        self.foodEntries = foodEntries
+    }
 
     enum CodingKeys: String, CodingKey {
         case waterLogs = "water_logs"
         case sleepSessions = "sleep_sessions"
         case quickActionLogs = "quick_action_logs"
+        case medicationLogs = "medication_logs"
         case foodEntries = "food_entries"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        waterLogs = try c.decodeIfPresent([BatchWaterLogDTO].self, forKey: .waterLogs) ?? []
+        sleepSessions = try c.decodeIfPresent([BatchSleepSessionDTO].self, forKey: .sleepSessions) ?? []
+        quickActionLogs = try c.decodeIfPresent([BatchQuickActionLogDTO].self, forKey: .quickActionLogs) ?? []
+        medicationLogs = try c.decodeIfPresent([BatchMedicationLogDTO].self, forKey: .medicationLogs) ?? []
+        foodEntries = try c.decodeIfPresent([FoodParseResponseDTO].self, forKey: .foodEntries) ?? []
     }
 }
 

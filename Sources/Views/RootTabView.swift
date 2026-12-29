@@ -9,6 +9,8 @@ struct RootTabView: View {
                 .tabItem { Label("Sleep", systemImage: "bed.double.fill") }
             QuickActionsView()
                 .tabItem { Label("Quick", systemImage: "bolt.fill") }
+            MedicationView()
+                .tabItem { Label("Meds", systemImage: "cross.case.fill") }
             FoodVoiceView()
                 .tabItem { Label("Food", systemImage: "mic.fill") }
             HistoryView()

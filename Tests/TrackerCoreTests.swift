@@ -11,6 +11,8 @@ final class TrackerCoreTests: XCTestCase {
             SleepSession.self,
             QuickAction.self,
             QuickActionLog.self,
+            Medication.self,
+            MedicationLog.self,
             FoodEntry.self,
         ])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)

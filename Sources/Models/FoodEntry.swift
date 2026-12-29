@@ -97,6 +97,20 @@ struct BatchSyncResponseDTO: Codable, Equatable, Sendable {
     }
 }
 
+struct SyncSnapshotResponseDTO: Codable, Equatable, Sendable {
+    let waterLogs: [BatchWaterLogDTO]
+    let sleepSessions: [BatchSleepSessionDTO]
+    let quickActionLogs: [BatchQuickActionLogDTO]
+    let foodEntries: [FoodParseResponseDTO]
+
+    enum CodingKeys: String, CodingKey {
+        case waterLogs = "water_logs"
+        case sleepSessions = "sleep_sessions"
+        case quickActionLogs = "quick_action_logs"
+        case foodEntries = "food_entries"
+    }
+}
+
 @Model
 final class FoodEntry {
     @Attribute(.unique) var id: UUID

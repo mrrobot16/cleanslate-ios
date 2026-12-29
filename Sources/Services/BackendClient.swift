@@ -101,6 +101,39 @@ final class BackendClient: Sendable {
         return try decoder.decode(BatchSyncResponseDTO.self, from: data)
     }
 
+    func fetchSnapshot(days: Int = 30) async throws -> SyncSnapshotResponseDTO {
+        guard let baseURL, let apiToken, !apiToken.isEmpty else {
+            throw BackendClientError.missingConfiguration
+        }
+
+        var components = URLComponents(
+            url: baseURL.appendingPathComponent("api/v1/sync/snapshot"),
+            resolvingAgainstBaseURL: false
+        )
+        components?.queryItems = [URLQueryItem(name: "days", value: "\(days)")]
+        guard let url = components?.url else {
+            throw BackendClientError.missingConfiguration
+        }
+
+        var req = URLRequest(url: url)
+        req.httpMethod = "GET"
+        req.setValue("Bearer \(apiToken)", forHTTPHeaderField: "Authorization")
+        req.timeoutInterval = 20
+
+        let (data, response) = try await session.data(for: req)
+        guard let http = response as? HTTPURLResponse else {
+            throw BackendClientError.invalidResponse
+        }
+        guard (200...299).contains(http.statusCode) else {
+            let text = String(data: data, encoding: .utf8) ?? ""
+            throw BackendClientError.httpError(http.statusCode, text)
+        }
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(SyncSnapshotResponseDTO.self, from: data)
+    }
+
     func parseFoodAudio(
         clientId: UUID,
         recordedAt: Date,

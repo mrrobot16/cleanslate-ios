@@ -88,6 +88,7 @@ struct WaterView: View {
                 log.syncedToHealthKit = true
                 try? modelContext.save()
             }
+            await SyncQueueService.shared.syncBatchEvents(in: modelContext)
         }
 
         lastLogged = log

@@ -83,6 +83,11 @@ struct SleepTimerView: View {
                     session.syncedToHealthKit = true
                     try? modelContext.save()
                 }
+                await SyncQueueService.shared.syncBatchEvents(in: modelContext)
+            }
+        } else {
+            Task {
+                await SyncQueueService.shared.syncBatchEvents(in: modelContext)
             }
         }
     }

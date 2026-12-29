@@ -47,5 +47,8 @@ struct QuickActionsView: View {
         modelContext.insert(entry)
         try? modelContext.save()
         HapticService.directionUp()
+        Task {
+            await SyncQueueService.shared.syncBatchEvents(in: modelContext)
+        }
     }
 }

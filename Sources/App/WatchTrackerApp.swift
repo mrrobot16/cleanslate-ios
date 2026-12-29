@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct WatchTrackerApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     let modelContainer: ModelContainer
 
     init() {
@@ -27,6 +28,16 @@ struct WatchTrackerApp: App {
         WindowGroup {
             RootTabView()
                 .modelContainer(modelContainer)
+                .task {
+                    await SyncQueueService.shared.syncAll(in: modelContainer.mainContext)
+                }
+                .onChange(of: scenePhase) { _, newPhase in
+                    if newPhase == .active {
+                        Task {
+                            await SyncQueueService.shared.syncAll(in: modelContainer.mainContext)
+                        }
+                    }
+                }
         }
     }
 

@@ -2,14 +2,29 @@ import SwiftData
 import SwiftUI
 
 struct HistoryView: View {
+    @Environment(\.modelContext) private var modelContext
     @Query(sort: \WaterLog.timestamp, order: .reverse) private var waterLogs: [WaterLog]
     @Query(sort: \SleepSession.startTime, order: .reverse) private var sleepSessions: [SleepSession]
     @Query(sort: \QuickActionLog.timestamp, order: .reverse) private var actionLogs: [QuickActionLog]
     @Query(sort: \FoodEntry.eatenAt, order: .reverse) private var foodEntries: [FoodEntry]
 
+    @State private var isSyncing = false
+
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Button {
+                        syncNow()
+                    } label: {
+                        HStack {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                            Text(isSyncing ? "Syncing..." : "Sync Now")
+                        }
+                    }
+                    .disabled(isSyncing)
+                }
+
                 Section("Recent Water") {
                     if waterLogs.isEmpty {
                         Text("No water logged yet")
@@ -86,6 +101,15 @@ struct HistoryView: View {
                 }
             }
             .navigationTitle("History")
+        }
+    }
+
+    private func syncNow() {
+        isSyncing = true
+        Task {
+            await SyncQueueService.shared.syncAll(in: modelContext)
+            isSyncing = false
+            HapticService.click()
         }
     }
 }

@@ -8,6 +8,9 @@ struct SettingsView: View {
     @AppStorage("hydrationReminderIntervalMin") private var reminderIntervalMin: Int = 60
 
     @State private var reminderStatus: String?
+    @State private var isCheckingBackend = false
+    @State private var backendHealthy: Bool?
+    @State private var backendMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -42,8 +45,48 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+
+                Section("Backend") {
+                    Button {
+                        checkBackend()
+                    } label: {
+                        HStack {
+                            if let healthy = backendHealthy {
+                                Circle()
+                                    .fill(healthy ? Color.green : Color.red)
+                                    .frame(width: 8, height: 8)
+                            }
+                            Text(isCheckingBackend ? "Checking..." : "Check Backend")
+                        }
+                    }
+                    .disabled(isCheckingBackend)
+
+                    if let backendMessage {
+                        Text(backendMessage)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
             .navigationTitle("Settings")
+        }
+    }
+
+    private func checkBackend() {
+        isCheckingBackend = true
+        backendMessage = nil
+        Task {
+            do {
+                let health = try await BackendClient.shared.checkHealth()
+                backendHealthy = (health.status == "ok")
+                backendMessage = "DB: \(health.db ?? "unknown")"
+                HapticService.success()
+            } catch {
+                backendHealthy = false
+                backendMessage = error.localizedDescription
+                HapticService.failure()
+            }
+            isCheckingBackend = false
         }
     }
 

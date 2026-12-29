@@ -7,4 +7,6 @@
 DerivedData/
 build/
 Config/Secrets.xcconfig
+Resources/Info.plist
+Resources/WatchTracker.entitlements
 *.xcuserdata

@@ -2,7 +2,7 @@ import Foundation
 import WidgetKit
 
 enum SharedWidgetStore {
-    static let appGroupID = "group.com.cleanslate.watch"
+    static let appGroupID = "group.com.cleanslated.watch"
     private static let waterMLKey = "todayWaterML"
     private static let waterDayKey = "todayWaterDay"
 

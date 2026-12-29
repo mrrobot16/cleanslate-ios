@@ -1,6 +1,6 @@
 name: CleanSlate
 options:
-  bundleIdPrefix: com.cleanslate
+  bundleIdPrefix: com.cleanslated
   deploymentTarget:
     watchOS: "10.0"
   xcodeVersion: "16.0"
@@ -25,7 +25,7 @@ targets:
       Release: Config/Secrets.xcconfig
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.cleanslate.watch
+        PRODUCT_BUNDLE_IDENTIFIER: com.cleanslated.watch
         PRODUCT_NAME: CleanSlate
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: true
@@ -39,7 +39,7 @@ targets:
     info:
       path: Resources/Info.plist
       properties:
-        CFBundleDisplayName: CleanSlate
+        CFBundleDisplayName: cleanslate
         WKApplication: true
         WKWatchOnly: true
         BACKEND_BASE_URL: $(BACKEND_BASE_URL)
@@ -53,7 +53,7 @@ targets:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
         com.apple.security.application-groups:
-          - group.com.cleanslate.watch
+          - group.com.cleanslated.watch
     scheme:
       testTargets:
         - CleanSlateTests
@@ -67,7 +67,7 @@ targets:
       - path: Sources/Shared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.cleanslate.watch.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.cleanslated.watch.widgets
         PRODUCT_NAME: CleanSlateWidgets
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: true
@@ -79,14 +79,14 @@ targets:
     info:
       path: Resources/WidgetsInfo.plist
       properties:
-        CFBundleDisplayName: CleanSlate
+        CFBundleDisplayName: cleanslate
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
       path: Resources/CleanSlateWidgets.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.cleanslate.watch
+          - group.com.cleanslated.watch
 
   CleanSlateTests:
     type: bundle.unit-test
@@ -98,7 +98,7 @@ targets:
       - target: CleanSlate
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.cleanslate.watch.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.cleanslated.watch.tests
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: true
         DEVELOPMENT_TEAM: C2L2JP3BRR

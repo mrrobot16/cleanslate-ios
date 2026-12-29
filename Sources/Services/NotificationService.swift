@@ -4,7 +4,7 @@ import UserNotifications
 @MainActor
 final class NotificationService {
     static let shared = NotificationService()
-    private let reminderIdentifier = "com.cleanslate.watch.hydrationReminder"
+    private let reminderIdentifier = "com.cleanslated.watch.hydrationReminder"
 
     private init() {}
 
